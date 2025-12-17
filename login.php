@@ -1,78 +1,83 @@
 <?php
-require_once __DIR__ . '/init.php';
-if (is_logged_in()) {
-    header('Location: index.php');
-    exit;
-}
+// Bắt đầu session để lưu thông tin đăng nhập
+session_start();
 
-$errors = [];
-$username = trim($_POST['username'] ?? '');
+$message = "";
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    verify_csrf();
-    $password = $_POST['password'] ?? '';
+// Khi người dùng bấm nút "Đăng nhập"
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $username = trim($_POST['username']);
+    $password = trim($_POST['password']);
 
-    if ($username === '' || $password === '') {
-        $errors[] = 'Vui lòng nhập đầy đủ username và mật khẩu.';
+    // Demo: tài khoản cố định
+    $user_demo = "admin";
+    $pass_demo = "123456";
+
+    if ($username === $user_demo && $password === $pass_demo) {
+        $_SESSION['username'] = $username;
+        header("Location: index.php"); // Chuyển sang trang chủ
+        exit();
     } else {
-        $pdo = getPDO();
-        $st = $pdo->prepare('SELECT * FROM users WHERE username = :u LIMIT 1');
-        $st->execute([':u' => $username]);
-        $user = $st->fetch();
-
-        if ($user && password_verify($password, $user['password'])) {
-            $_SESSION['user'] = [
-                'id'         => (int)$user['id'],
-                'username'   => $user['username'],
-                'email'      => $user['email'],
-                'created_at' => $user['created_at'],
-            ];
-            header('Location: index.php');
-            exit;
-        } else {
-            $errors[] = 'Sai username hoặc mật khẩu.';
-        }
+        $message = "Sai tài khoản hoặc mật khẩu!";
     }
 }
-
-include __DIR__ . '/header.php';
 ?>
 
-<div class="auth-wrapper d-flex justify-content-center align-items-start">
-  <div class="card auth-card p-4 mt-4">
-    <h3 class="mb-3 fw-semibold text-center">Đăng nhập</h3>
-
-    <?php if (isset($_GET['registered'])): ?>
-      <div class="alert alert-success">Đăng ký thành công, vui lòng đăng nhập.</div>
-    <?php endif; ?>
-
-    <?php if ($errors): ?>
-      <div class="alert alert-danger">
-        <ul class="mb-0">
-          <?php foreach ($errors as $e): ?>
-            <li><?= e($e) ?></li>
-          <?php endforeach; ?>
-        </ul>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Đăng nhập</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      display: flex;
+      height: 100vh;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+    }
+    .login-container {
+      background: white;
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 320px;
+    }
+    h2 { text-align: center; color: #ff6600; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-size: 14px; }
+    input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #ff6600;
+      border: none;
+      color: white;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover { background: #e65c00; }
+    .message { margin-top: 10px; text-align: center; color: red; }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h2>Đăng nhập</h2>
+    <form method="post" action="">
+      <div class="form-group">
+        <label for="username">Tài khoản:</label>
+        <input type="text" id="username" name="username" required>
       </div>
-    <?php endif; ?>
-
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-
-      <div class="mb-3">
-        <label class="form-label">Username</label>
-        <input type="text" name="username" class="form-control" required value="<?= e($username) ?>">
+      <div class="form-group">
+        <label for="password">Mật khẩu:</label>
+        <input type="password" id="password" name="password" required>
       </div>
-
-      <div class="mb-4">
-        <label class="form-label">Mật khẩu</label>
-        <input type="password" name="password" class="form-control" required>
-      </div>
-
-      <button class="btn btn-primary w-100 mb-2">Đăng nhập</button>
-      <a href="register.php" class="btn btn-outline-secondary w-100">Tạo tài khoản mới</a>
+      <button type="submit">Đăng nhập</button>
+      <div class="message"><?php echo $message; ?></div>
     </form>
   </div>
-</div>
-
-<?php include __DIR__ . '/footer.php'; ?>
+</body>
+</html>
